@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostIA – Gerador de Posts + Carrossel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{
+  --bg:#0d0d0d;--surface:#181818;--surface2:#222;--border:#2a2a2a;
+  --accent:#4f6ef7;--accent2:#7c3aed;--green:#22c55e;--text:#f0f0f0;
+  --muted:#888;--radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:24px 16px 60px;}
+.container{max-width:760px;margin:0 auto;}
+header{text-align:center;margin-bottom:32px;}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:4px 12px;border-radius:99px;margin-bottom:14px;}
+header h1{font-size:30px;font-weight:800;line-height:1.2;background:linear-gradient(135deg,#fff 40%,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+header p{color:var(--muted);font-size:14px;margin-top:8px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:18px;}
+.card-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;}
+label{display:block;font-size:14px;font-weight:500;color:var(--text);margin-bottom:6px;}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;padding:11px 13px;outline:none;transition:border-color .2s;margin-bottom:14px;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+textarea{resize:vertical;min-height:70px;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:500px){.row{grid-template-columns:1fr;}}
+
+.modo-tabs{display:flex;gap:8px;margin-bottom:18px;}
+.modo-tab{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:all .15s;}
+.modo-tab.ativo{border-color:var(--accent);background:rgba(79,110,247,.12);color:var(--accent);}
+
+.tipo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+@media(max-width:480px){.tipo-grid{grid-template-columns:repeat(2,1fr);}}
+.tipo-btn{background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center;font-size:12px;font-weight:500;color:var(--muted);transition:all .15s;user-select:none;}
+.tipo-btn:hover{border-color:var(--accent);color:var(--text);}
+.tipo-btn.ativo{border-color:var(--accent);background:rgba(79,110,247,.12);color:var(--accent);font-weight:700;}
+.tipo-btn .em{font-size:18px;display:block;margin-bottom:3px;}
+
+.gerar-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;margin-bottom:24px;}
+.gerar-btn:hover{opacity:.9;}
+.gerar-btn:active{transform:scale(.98);}
+.gerar-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.loading{display:none;text-align:center;padding:40px;color:var(--muted);}
+.dots span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin:0 3px;animation:bounce 1.2s infinite;}
+.dots span:nth-child(2){animation-delay:.2s;}
+.dots span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.4;}40%{transform:translateY(-8px);opacity:1;}}
+
+.posts-grid{display:flex;flex-direction:column;gap:16px;}
+.post-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.post-header{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--border);background:var(--surface2);}
+.post-num{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;}
+.post-tag{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(79,110,247,.15);color:var(--accent);}
+.post-body{padding:15px;font-size:14px;line-height:1.75;color:var(--text);white-space:pre-wrap;word-break:break-word;}
+.post-actions{display:flex;gap:8px;padding:11px 15px;border-top:1px solid var(--border);}
+.btn-copiar{flex:1;background:rgba(79,110,247,.12);border:1px solid rgba(79,110,247,.3);color:var(--accent);border-radius:8px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
+.btn-copiar:hover{background:rgba(79,110,247,.2);}
+.btn-copiar.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3);color:var(--green);}
+
+.carrossel-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;}
+.carrossel-header{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.carrossel-slides{display:flex;overflow-x:auto;gap:12px;padding:16px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.slide{flex:0 0 200px;scroll-snap-align:start;border-radius:12px;overflow:hidden;border:1px solid var(--border);}
+.slide-img{width:200px;height:200px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;text-align:center;padding:16px;line-height:1.4;position:relative;}
+.slide-num{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.5);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;}
+.slide-caption{background:var(--surface2);padding:10px;font-size:11px;color:var(--muted);line-height:1.5;}
+.carrossel-meta{padding:14px 16px;border-top:1px solid var(--border);}
+.meta-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.meta-value{font-size:13px;color:var(--text);line-height:1.6;white-space:pre-wrap;}
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.tag{background:rgba(79,110,247,.12);border:1px solid rgba(79,110,247,.2);color:var(--accent);font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;}
+.carrossel-actions{display:flex;gap:8px;padding:11px 15px;border-top:1px solid var(--border);}
+
+.counter{display:flex;justify-content:center;gap:28px;margin-bottom:20px;}
+.counter-item{text-align:center;}
+.counter-num{font-size:26px;font-weight:800;color:var(--accent);}
+.counter-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+
+.secao-titulo{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.secao-titulo::after{content:'';flex:1;height:1px;background:var(--border);}
+
+#resultado{display:none;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="badge">✨ Powered by IA</div>
+  <h1>PostIA – Posts + Carrossel</h1>
+  <p>Cria posts humanizados e carrosseis completos para Facebook e Instagram</p>
+</header>
+
+<div class="card">
+  <div class="card-title">⚙️ Seu Serviço</div>
+  <label>Serviço / produto</label>
+  <input type="text" id="servico" placeholder="Ex: Fotos profissionais com IA">
+  <label>Seu WhatsApp (com DDD)</label>
+  <input type="text" id="whatsapp" placeholder="Ex: 83 9 8228-4619">
+  <div class="row">
+    <div>
+      <label>Preço básico</label>
+      <input type="text" id="preco1" placeholder="R$29,90">
+    </div>
+    <div>
+      <label>Preço completo</label>
+      <input type="text" id="preco2" placeholder="R$59,90">
+    </div>
+  </div>
+  <label>Diferenciais (opcional)</label>
+  <textarea id="diferenciais" placeholder="Ex: Entrega em 24h, Retoque grátis, Fundos personalizados..."></textarea>
+</div>
+
+<div class="card">
+  <div class="card-title">🎯 O que gerar?</div>
+  <div class="modo-tabs">
+    <div class="modo-tab ativo" data-modo="posts">📝 Posts de Texto</div>
+    <div class="modo-tab" data-modo="carrossel">🎠 Carrossel</div>
+    <div class="modo-tab" data-modo="ambos">✨ Ambos</div>
+  </div>
+
+  <div id="config-posts">
+    <label>Tipos de post a gerar</label>
+    <div class="tipo-grid">
+      <div class="tipo-btn ativo" data-tipo="prova_social">
+        <div class="em">⭐</div>Prova Social
+      </div>
+      <div class="tipo-btn ativo" data-tipo="oferta">
+        <div class="em">🎁</div>Oferta
+      </div>
+      <div class="tipo-btn ativo" data-tipo="curiosidade">
+        <div class="em">🤔</div>Curiosidade
+      </div>
+      <div class="tipo-btn ativo" data-tipo="historia">
+        <div class="em">📖</div>História
+      </div>
+      <div class="tipo-btn ativo" data-tipo="dica">
+        <div class="em">💡</div>Dica
+      </div>
+      <div class="tipo-btn ativo" data-tipo="urgencia">
+        <div class="em">⏰</div>Urgência
+      </div>
+    </div>
+    <label>Tom de voz</label>
+    <select id="tom">
+      <option value="casual">Casual e amigável</option>
+      <option value="profissional">Profissional</option>
+      <option value="entusiasta">Entusiasta e motivador</option>
+      <option value="educativo">Educativo e informativo</option>
+    </select>
+  </div>
+
+  <div id="config-carrossel" style="display:none;">
+    <label>Tema do carrossel</label>
+    <select id="tema-carrossel">
+      <option value="antes_depois">Antes × Depois</option>
+      <option value="passo_passo">Passo a passo</option>
+      <option value="beneficios">Benefícios</option>
+      <option value="comparativo">Comparativo</option>
+      <option value="depoimentos">Depoimentos</option>
+    </select>
+  </div>
+</div>
+
+<button class="gerar-btn" id="btnGerar">🚀 Gerar Conteúdo</button>
+
+<div class="loading" id="loading">
+  <div class="dots"><span></span><span></span><span></span></div>
+  <p style="margin-top:16px;">Gerando seu conteúdo com IA...</p>
+</div>
+
+<div id="resultado"></div>
+
+</div>
+
+<script>
+// Estado
+let modoAtivo = 'posts';
+let tiposSelecionados = new Set(['prova_social','oferta','curiosidade','historia','dica','urgencia']);
+
+// Abas de modo
+document.querySelectorAll('.modo-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.modo-tab').forEach(t => t.classList.remove('ativo'));
+    tab.classList.add('ativo');
+    modoAtivo = tab.dataset.modo;
+    
+    document.getElementById('config-posts').style.display = 
+      (modoAtivo === 'posts' || modoAtivo === 'ambos') ? 'block' : 'none';
+    document.getElementById('config-carrossel').style.display = 
+      (modoAtivo === 'carrossel' || modoAtivo === 'ambos') ? 'block' : 'none';
+  });
+});
+
+// Seleção de tipos
+document.querySelectorAll('.tipo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tipo = btn.dataset.tipo;
+    if (tiposSelecionados.has(tipo)) {
+      tiposSelecionados.delete(tipo);
+      btn.classList.remove('ativo');
+    } else {
+      tiposSelecionados.add(tipo);
+      btn.classList.add('ativo');
+    }
+  });
+});
+
+// Gerar
+document.getElementById('btnGerar').addEventListener('click', async () => {
+  const servico = document.getElementById('servico').value.trim();
+  const whatsapp = document.getElementById('whatsapp').value.trim();
+  const preco1 = document.getElementById('preco1').value.trim();
+  const preco2 = document.getElementById('preco2').value.trim();
+  
+  if (!servico) return alert('Preencha o nome do serviço');
+  if (!whatsapp) return alert('Preencha o WhatsApp');
+  
+  document.getElementById('btnGerar').disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultado').style.display = 'none';
+  
+  try {
+    const prompt = construirPrompt();
+    const resposta = await chamarIA(prompt);
+    renderizarResultado(resposta);
+  } catch (err) {
+    alert('Erro: ' + err.message);
+  } finally {
+    document.getElementById('btnGerar').disabled = false;
+    document.getElementById('loading').style.display = 'none';
+  }
+});
+
+function construirPrompt() {
+  const servico = document.getElementById('servico').value.trim();
+  const whatsapp = document.getElementById('whatsapp').value.trim();
+  const preco1 = document.getElementById('preco1').value.trim();
+  const preco2 = document.getElementById('preco2').value.trim();
+  const diferenciais = document.getElementById('diferenciais').value.trim();
+  const tom = document.getElementById('tom').value;
+  const temaCarrossel = document.getElementById('tema-carrossel').value;
+  
+  let prompt = `Você é um especialista em copywriting para redes sociais.\n\n`;
+  prompt += `SERVIÇO: ${servico}\n`;
+  prompt += `WHATSAPP: ${whatsapp}\n`;
+  if (preco1) prompt += `PREÇO BÁSICO: ${preco1}\n`;
+  if (preco2) prompt += `PREÇO COMPLETO: ${preco2}\n`;
+  if (diferenciais) prompt += `DIFERENCIAIS: ${diferenciais}\n`;
+  prompt += `TOM: ${tom}\n\n`;
+  
+  if (modoAtivo === 'posts' || modoAtivo === 'ambos') {
+    prompt += `GERE ${tiposSelecionados.size} POSTS DE TEXTO, um de cada tipo:\n`;
+    tiposSelecionados.forEach(tipo => {
+      const nomes = {
+        prova_social: 'Prova Social',
+        oferta: 'Oferta',
+        curiosidade: 'Curiosidade',
+        historia: 'História',
+        dica: 'Dica',
+        urgencia: 'Urgência'
+      };
+      prompt += `- ${nomes[tipo]}\n`;
+    });
+    prompt += `\nCada post deve ter:\n`;
+    prompt += `- Gancho forte na primeira linha\n`;
+    prompt += `- Corpo engajador (150-200 palavras)\n`;
+    prompt += `- CTA claro no final\n`;
+    prompt += `- Emojis estratégicos\n`;
+    prompt += `- Hashtags relevantes (8-12)\n\n`;
+  }
+  
+  if (modoAtivo === 'carrossel' || modoAtivo === 'ambos') {
+    const temas = {
+      antes_depois: 'Antes × Depois',
+      passo_passo: 'Passo a passo',
+      beneficios: 'Benefícios',
+      comparativo: 'Comparativo',
+      depoimentos: 'Depoimentos'
+    };
+    prompt += `GERE 1 CARROSSEL tema "${temas[temaCarrossel]}" com:\n`;
+    prompt += `- 7 slides (capa + 5 de conteúdo + CTA final)\n`;
+    prompt += `- Cada slide: título curto + descrição breve + emoji + cor de fundo sugerida\n`;
+    prompt += `- Legenda completa (200-250 palavras)\n`;
+    prompt += `- Hashtags (8-12)\n\n`;
+    prompt += `FORMATO JSON:\n`;
+    prompt += `{\n`;
+    prompt += `  "slides": [{"titulo":"...","desc":"...","emoji":"...","cor":"#..."}],\n`;
+    prompt += `  "legenda": "...",\n`;
+    prompt += `  "hashtags": ["tag1","tag2"]\n`;
+    prompt += `}\n\n`;
+  }
+  
+  prompt += `IMPORTANTE:\n`;
+  prompt += `- Sempre mencione o WhatsApp no CTA\n`;
+  prompt += `- Tom ${tom}\n`;
+  prompt += `- Humanizado, sem parecer robô\n`;
+  prompt += `- Evite clichês de IA\n`;
+  
+  return prompt;
+}
+
+async function chamarIA(prompt) {
+  const res = await fetch('/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-3-5-sonnet-20241022',
+      max_tokens: 4096,
+      messages: [{
+        role: 'user',
+        content: prompt
+      }]
+    })
+  });
+  
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Erro na API');
+  }
+  
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+function renderizarResultado(texto) {
+  const resultado = document.getElementById('resultado');
+  resultado.innerHTML = '';
+  resultado.style.display = 'block';
+  
+  // Tentar extrair JSON do carrossel
+  let carrosselData = null;
+  const jsonMatch = texto.match(/\{[\s\S]*"slides"[\s\S]*\}/);
+  if (jsonMatch) {
+    try {
+      carrosselData = JSON.parse(jsonMatch[0]);
+      texto = texto.replace(jsonMatch[0], '').trim();
+    } catch {}
+  }
+  
+  // Posts de texto
+  const posts = texto.split(/(?=Post \d+|POST \d+|\d+\.\s+[A-Z])/i).filter(p => p.trim());
+  
+  if (posts.length > 0) {
+    const secao = document.createElement('div');
+    secao.innerHTML = '<div class="secao-titulo">📝 Posts de Texto</div>';
+    resultado.appendChild(secao);
+    
+    const counter = document.createElement('div');
+    counter.className = 'counter';
+    counter.innerHTML = `
+      <div class="counter-item"><div class="counter-num">${posts.length}</div><div class="counter-label">Posts</div></div>
+      <div class="counter-item"><div class="counter-num">${posts.reduce((a,p)=>a+p.split(/\s+/).length,0)}</div><div class="counter-label">Palavras</div></div>
+    `;
+    resultado.appendChild(counter);
+    
+    const grid = document.createElement('div');
+    grid.className = 'posts-grid';
+    
+    posts.forEach((post, i) => {
+      const limpo = post.replace(/^(Post \d+:|POST \d+:|\d+\.\s+)/i, '').trim();
+      if (!limpo) return;
+      
+      const tipos = ['Prova Social','Oferta','Curiosidade','História','Dica','Urgência'];
+      const tipoAtual = tipos[i % tipos.length];
+      
+      const card = document.createElement('div');
+      card.className = 'post-card';
+      card.innerHTML = `
+        <div class="post-header">
+          <div class="post-num">Post ${i+1}</div>
+          <div class="post-tag">${tipoAtual}</div>
+        </div>
+        <div class="post-body">${limpo}</div>
+        <div class="post-actions">
+          <button class="btn-copiar" onclick="copiar(this, \`${limpo.replace(/`/g,'\\`')}\`)">📋 Copiar</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    
+    resultado.appendChild(grid);
+  }
+  
+  // Carrossel
+  if (carrosselData && carrosselData.slides) {
+    const secao = document.createElement('div');
+    secao.innerHTML = '<div class="secao-titulo" style="margin-top:32px;">🎠 Carrossel</div>';
+    resultado.appendChild(secao);
+    
+    const card = document.createElement('div');
+    card.className = 'carrossel-card';
+    
+    let slidesHTML = '<div class="carrossel-slides">';
+    carrosselData.slides.forEach((slide, i) => {
+      const cor = slide.cor || '#4f6ef7';
+      slidesHTML += `
+        <div class="slide">
+          <div class="slide-img" style="background:${cor};">
+            <div class="slide-num">${i+1}</div>
+            ${slide.emoji || ''} ${slide.titulo || ''}
+          </div>
+          <div class="slide-caption">${slide.desc || ''}</div>
+        </div>
+      `;
+    });
+    slidesHTML += '</div>';
+    
+    const legenda = carrosselData.legenda || '';
+    const hashtags = (carrosselData.hashtags || []).map(t => `<span class="tag">#${t}</span>`).join('');
+    
+    card.innerHTML = `
+      <div class="carrossel-header">
+        <div class="post-num">Carrossel</div>
+        <div class="post-tag">${carrosselData.slides.length} slides</div>
+      </div>
+      ${slidesHTML}
+      <div class="carrossel-meta">
+        <div class="meta-label">Legenda</div>
+        <div class="meta-value">${legenda}</div>
+        <div class="tags-wrap">${hashtags}</div>
+      </div>
+      <div class="carrossel-actions">
+        <button class="btn-copiar" onclick="copiar(this, \`${legenda.replace(/`/g,'\\`')}\`)">📋 Copiar Legenda</button>
+      </div>
+    `;
+    
+    resultado.appendChild(card);
+  }
+}
+
+function copiar(btn, texto) {
+  navigator.clipboard.writeText(texto);
+  const original = btn.innerHTML;
+  btn.innerHTML = '✓ Copiado!';
+  btn.classList.add('ok');
+  setTimeout(() => {
+    btn.innerHTML = original;
+    btn.classList.remove('ok');
+  }, 2000);
+}
+</script>
+
+</body>
+</html>
